@@ -1,0 +1,14 @@
+# Private credentials
+.env
+**/.env
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Logs
+*.log
+
+# System files
+.DS_Store
+Thumbs.db

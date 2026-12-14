@@ -1,0 +1,200 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Desk Help Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #1e293b;
+            text-align: center;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px #00000012;
+        }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .ticket {
+            border: 1px solid #e2e8f0;
+            padding: 15px;
+            margin-top: 12px;
+            border-radius: 7px;
+        }
+
+        #message {
+            margin-top: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>IT Desk Help Management System</h1>
+    <p style="text-align:center;">
+        Submit and manage your IT support requests
+    </p>
+
+    <div class="card">
+        <h2>Submit a New Ticket</h2>
+
+        <form id="ticketForm">
+            <input type="text" id="name"
+                placeholder="Your Name" required>
+
+            <input type="text" id="department"
+                placeholder="Your Department">
+
+            <textarea id="issue"
+                placeholder="Describe your IT problem"
+                required></textarea>
+
+            <select id="priority">
+                <option value="Low">Low Priority</option>
+                <option value="Medium" selected>Medium Priority</option>
+                <option value="High">High Priority</option>
+            </select>
+
+            <button type="submit">Submit Ticket</button>
+        </form>
+
+        <div id="message"></div>
+    </div>
+
+    <div class="card">
+        <h2>Submitted Tickets</h2>
+        <button onclick="loadTickets()">Refresh Tickets</button>
+        <div id="tickets">Loading tickets...</div>
+    </div>
+
+</div>
+
+<script>
+    const form = document.getElementById("ticketForm");
+    const message = document.getElementById("message");
+
+    async function loadTickets() {
+        const ticketBox = document.getElementById("tickets");
+
+        try {
+            const response = await fetch("/api/tickets");
+
+            if (!response.ok) {
+                throw new Error("Could not load tickets");
+            }
+
+            const tickets = await response.json();
+
+            if (tickets.length === 0) {
+                ticketBox.innerHTML = "No tickets submitted yet.";
+                return;
+            }
+
+            ticketBox.innerHTML = tickets.map(ticket => `
+                <div class="ticket">
+                    <h3>Ticket #${ticket.ticket_id}</h3>
+                    <p><b>Name:</b> ${escapeHTML(ticket.name)}</p>
+                    <p><b>Department:</b> ${escapeHTML(ticket.department || "")}</p>
+                    <p><b>Issue:</b> ${escapeHTML(ticket.issue)}</p>
+                    <p><b>Priority:</b> ${escapeHTML(ticket.priority)}</p>
+                    <p><b>Status:</b> ${escapeHTML(ticket.status)}</p>
+                </div>
+            `).join("");
+
+        } catch (error) {
+            ticketBox.innerHTML = "Unable to load tickets.";
+        }
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const ticket = {
+            name: document.getElementById("name").value,
+            department: document.getElementById("department").value,
+            issue: document.getElementById("issue").value,
+            priority: document.getElementById("priority").value
+        };
+
+        try {
+            const response = await fetch("/api/tickets", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(ticket)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || "Submission failed");
+            }
+
+            message.style.color = "green";
+            message.textContent = result.message;
+
+            form.reset();
+            loadTickets();
+
+        } catch (error) {
+            message.style.color = "red";
+            message.textContent = error.message;
+        }
+    });
+
+    loadTickets();
+</script>
+
+</body>
+</html>
